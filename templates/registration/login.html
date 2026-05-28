@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Iniciar sesión — Agenda Aula{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-sm-8 col-md-5 col-lg-4">
+    <div class="card">
+      <div class="card-header py-3">
+        <i class="bi bi-shield-lock text-primary me-2"></i>
+        <strong>Iniciar sesión</strong>
+      </div>
+      <div class="card-body p-4">
+        {% if form.errors %}
+        <div class="alert alert-danger">
+          <i class="bi bi-exclamation-circle me-1"></i>
+          Usuario o contraseña incorrectos.
+        </div>
+        {% endif %}
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Usuario</label>
+            <input type="text" name="username" class="form-control" autofocus autocomplete="username">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Contraseña</label>
+            <input type="password" name="password" class="form-control" autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Ingresar
+          </button>
+        </form>
+        <input type="hidden" name="next" value="{{ next }}">
+      </div>
+    </div>
+    <p class="text-center text-muted small mt-3">
+      <i class="bi bi-info-circle me-1"></i>Necesitas una cuenta para registrar reservas.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Confirmar eliminación — Agenda Aula{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-6 col-lg-4">
+    <div class="card border-danger">
+      <div class="card-header bg-danger text-white">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirmar eliminación
+      </div>
+      <div class="card-body p-4">
+        <p class="mb-3">¿Estás seguro de que deseas eliminar esta reserva?</p>
+        <div class="alert alert-light border mb-3">
+          <div><strong>Fecha:</strong> {{ reserva.fecha|date:"d/m/Y" }}</div>
+          <div><strong>Horario:</strong> {{ reserva.hora_inicio|time:"H:i" }} – {{ reserva.hora_fin|time:"H:i" }}</div>
+          <div><strong>Profesor:</strong> {{ reserva.profesor }}</div>
+          <div><strong>Curso:</strong> {{ reserva.curso }}</div>
+          <div><strong>Asignatura:</strong> {{ reserva.asignatura }}</div>
+        </div>
+        <form method="post" class="d-flex gap-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger flex-grow-1">
+            <i class="bi bi-trash me-1"></i>Sí, eliminar
+          </button>
+          <a href="{% url 'admin_reservas' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-x me-1"></i>Cancelar
+          </a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

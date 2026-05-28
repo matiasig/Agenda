@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% block title %}{% if editando %}Editar reserva{% else %}Nueva reserva{% endif %} — Agenda Aula{% endblock %}
+{% block nav_nueva %}{% if not editando %}active{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-7 col-lg-5">
+
+    <div class="card">
+      <div class="card-header py-3 d-flex align-items-center gap-2">
+        <i class="bi bi-{% if editando %}pencil{% else %}plus-circle{% endif %} text-primary"></i>
+        <span>{% if editando %}Editar reserva{% else %}Nueva reserva de aula{% endif %}</span>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ error }}</div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              <i class="bi bi-door-open me-1 text-primary"></i>{{ form.sala.label }}
+            </label>
+            {{ form.sala }}
+            {% if form.sala.errors %}
+            <div class="text-danger small mt-1">{{ form.sala.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              <i class="bi bi-person me-1 text-primary"></i>{{ form.profesor.label }}
+            </label>
+            {{ form.profesor }}
+            {% if form.profesor.errors %}
+            <div class="text-danger small mt-1">{{ form.profesor.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <datalist id="cursos-list">
+            <option value="1°A"><option value="1°B">
+            <option value="2°A"><option value="2°B">
+            <option value="3°A"><option value="3°B">
+            <option value="4°A"><option value="4°B">
+            <option value="5°A"><option value="5°B">
+            <option value="6°A"><option value="6°B">
+            <option value="7°A"><option value="7°B">
+            <option value="8°A"><option value="8°B">
+            <option value="1°MA"><option value="1°MB">
+            <option value="2°MA"><option value="2°MB">
+            <option value="3°MA"><option value="3°MB">
+            <option value="4°MA"><option value="4°MB">
+          </datalist>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">
+                <i class="bi bi-mortarboard me-1 text-primary"></i>{{ form.curso.label }}
+              </label>
+              {{ form.curso }}
+              {% if form.curso.errors %}
+              <div class="text-danger small mt-1">{{ form.curso.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">
+                <i class="bi bi-book me-1 text-primary"></i>{{ form.asignatura.label }}
+              </label>
+              {{ form.asignatura }}
+              {% if form.asignatura.errors %}
+              <div class="text-danger small mt-1">{{ form.asignatura.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              <i class="bi bi-calendar-date me-1 text-primary"></i>{{ form.fecha.label }}
+            </label>
+            {{ form.fecha }}
+            {% if form.fecha.errors %}
+            <div class="text-danger small mt-1">{{ form.fecha.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">
+                <i class="bi bi-clock me-1 text-primary"></i>{{ form.hora_inicio.label }}
+              </label>
+              {{ form.hora_inicio }}
+              {% if form.hora_inicio.errors %}
+              <div class="text-danger small mt-1">{{ form.hora_inicio.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">
+                <i class="bi bi-clock-history me-1 text-primary"></i>{{ form.hora_fin.label }}
+              </label>
+              {{ form.hora_fin }}
+              {% if form.hora_fin.errors %}
+              <div class="text-danger small mt-1">{{ form.hora_fin.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div id="duracion-info" class="alert alert-info py-2 small d-none">
+            <i class="bi bi-info-circle me-1"></i>
+            Duración: <strong id="duracion-label">—</strong>
+            <span class="text-muted">(máx. 1h 30min)</span>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              <i class="bi bi-chat-left-text me-1 text-primary"></i>{{ form.observaciones.label }}
+              <span class="fw-normal text-muted">(opcional)</span>
+            </label>
+            {{ form.observaciones }}
+            {% if form.observaciones.errors %}
+            <div class="text-danger small mt-1">{{ form.observaciones.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+              <i class="bi bi-check2 me-1"></i>
+              {% if editando %}Guardar cambios{% else %}Confirmar reserva{% endif %}
+            </button>
+            <a href="{% url 'calendario' %}" class="btn btn-outline-secondary">
+              <i class="bi bi-x"></i>
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const horaInicio = document.getElementById('id_hora_inicio');
+  const horaFin   = document.getElementById('id_hora_fin');
+  const infoBox   = document.getElementById('duracion-info');
+  const durLabel  = document.getElementById('duracion-label');
+
+  function toMins(t) {
+    if (!t) return null;
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function roundTo30(mins) {
+    return Math.round(mins / 30) * 30;
+  }
+
+  function minsToStr(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  }
+
+  horaInicio.addEventListener('change', () => {
+    const startMins = toMins(horaInicio.value);
+    if (startMins === null) return;
+
+    // Snap to 30-min boundary
+    const snapped = roundTo30(startMins);
+    horaInicio.value = minsToStr(snapped);
+
+    // Auto-suggest hora_fin = inicio + 60 min (capped at +90)
+    if (!horaFin.value) {
+      const finMins = snapped + 60;
+      if (finMins <= 21 * 60) horaFin.value = minsToStr(finMins);
+    }
+    updateDuracion();
+  });
+
+  horaFin.addEventListener('change', () => {
+    const finMins = toMins(horaFin.value);
+    if (finMins === null) return;
+    const snapped = roundTo30(finMins);
+    horaFin.value = minsToStr(snapped);
+    updateDuracion();
+  });
+
+  function updateDuracion() {
+    const start = toMins(horaInicio.value);
+    const end   = toMins(horaFin.value);
+    if (start === null || end === null) { infoBox.classList.add('d-none'); return; }
+
+    const diff = end - start;
+    if (diff <= 0) {
+      infoBox.classList.remove('d-none');
+      infoBox.className = 'alert alert-danger py-2 small';
+      durLabel.textContent = 'La hora de fin debe ser posterior al inicio';
+      return;
+    }
+    const h = Math.floor(diff / 60), m = diff % 60;
+    const label = h && m ? `${h}h ${m}min` : h ? `${h}h` : `${m}min`;
+    durLabel.textContent = label;
+    infoBox.classList.remove('d-none');
+
+    if (diff > 90) {
+      infoBox.className = 'alert alert-warning py-2 small';
+    } else {
+      infoBox.className = 'alert alert-info py-2 small';
+    }
+  }
+
+  // Run on load in case of pre-filled values
+  updateDuracion();
+</script>
+{% endblock %}

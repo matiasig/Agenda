@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Panel de administración — Agenda Aula{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h5 class="mb-0 fw-bold">
+      <i class="bi bi-sliders text-primary me-2"></i>Panel de administración
+    </h5>
+    <small class="text-muted">Gestión de reservas del aula</small>
+  </div>
+  <a href="{% url 'nueva_reserva' %}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Nueva reserva
+  </a>
+</div>
+
+<!-- Filtro de semana -->
+<div class="card mb-4">
+  <div class="card-header py-2 d-flex align-items-center justify-content-between">
+    <span><i class="bi bi-calendar-week me-2 text-primary"></i>Reservas de la semana: <strong>{{ semana_titulo }}</strong></span>
+    <div class="d-flex gap-1">
+      <a href="?semana={{ semana_anterior }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+      <a href="?semana=0" class="btn btn-sm btn-outline-primary">Esta semana</a>
+      <a href="?semana={{ semana_siguiente }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    {% if reservas_semana %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Fecha</th>
+            <th>Horario</th>
+            <th>Duración</th>
+            <th>Profesor</th>
+            <th>Curso</th>
+            <th>Asignatura</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reservas_semana %}
+          <tr>
+            <td>
+              <span class="fw-semibold">{{ r.fecha|date:"d/m/Y" }}</span>
+              <br><small class="text-muted">{{ r.fecha|date:"l" }}</small>
+            </td>
+            <td>
+              <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">
+                {{ r.hora_inicio|time:"H:i" }} – {{ r.hora_fin|time:"H:i" }}
+              </span>
+            </td>
+            <td><small class="text-muted">{{ r.duracion_label }}</small></td>
+            <td>{{ r.profesor }}</td>
+            <td><span class="badge bg-secondary bg-opacity-10 text-secondary">{{ r.curso }}</span></td>
+            <td>{{ r.asignatura }}</td>
+            <td class="text-end">
+              <a href="{% url 'editar_reserva' r.pk %}" class="btn btn-xs btn-outline-primary btn-sm me-1" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'eliminar_reserva' r.pk %}" class="btn btn-xs btn-outline-danger btn-sm" title="Eliminar">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-calendar-x display-6 d-block mb-2"></i>
+      No hay reservas para esta semana.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Próximas reservas -->
+<div class="card">
+  <div class="card-header py-2">
+    <i class="bi bi-list-ul me-2 text-primary"></i>
+    Todas las próximas reservas
+    <span class="badge bg-primary ms-2">{{ proximas|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if proximas %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle small">
+        <thead class="table-light">
+          <tr>
+            <th>Fecha</th>
+            <th>Horario</th>
+            <th>Profesor</th>
+            <th>Curso</th>
+            <th>Asignatura</th>
+            <th>Observaciones</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in proximas %}
+          <tr>
+            <td class="fw-semibold">{{ r.fecha|date:"d/m/Y" }}</td>
+            <td>
+              <span class="text-primary fw-semibold">
+                {{ r.hora_inicio|time:"H:i" }} – {{ r.hora_fin|time:"H:i" }}
+              </span>
+            </td>
+            <td>{{ r.profesor }}</td>
+            <td>{{ r.curso }}</td>
+            <td>{{ r.asignatura }}</td>
+            <td class="text-muted">{{ r.observaciones|default:"—"|truncatechars:40 }}</td>
+            <td class="text-end">
+              <a href="{% url 'editar_reserva' r.pk %}" class="btn btn-sm btn-outline-primary me-1" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'eliminar_reserva' r.pk %}" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-inbox display-6 d-block mb-2"></i>
+      No hay reservas próximas.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
