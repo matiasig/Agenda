@@ -16,8 +16,10 @@ class Command(BaseCommand):
             self.stdout.write('DJANGO_SUPERUSER_PASSWORD no definida, omitiendo.')
             return
 
-        if not User.objects.filter(username=username).exists():
-            User.objects.create_superuser(username=username, email=email, password=password)
-            self.stdout.write(f'Superusuario "{username}" creado.')
-        else:
-            self.stdout.write(f'Superusuario "{username}" ya existe.')
+        user, created = User.objects.get_or_create(username=username, defaults={'email': email})
+        user.set_password(password)
+        user.is_staff = True
+        user.is_superuser = True
+        user.save()
+        accion = 'creado' if created else 'actualizado'
+        self.stdout.write(f'Superusuario "{username}" {accion}.')
