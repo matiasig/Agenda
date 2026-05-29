@@ -150,15 +150,6 @@ def nueva_reserva(request):
     initial = {'fecha': fecha_inicial, 'sala': sala_inicial}
     if hora_inicial:
         initial['hora_inicio'] = hora_inicial
-        try:
-            h, m = map(int, hora_inicial.split(':'))
-            m += 60
-            h += m // 60
-            m = m % 60
-            if h < HORA_FIN_DIA:
-                initial['hora_fin'] = f'{h:02d}:{m:02d}'
-        except (ValueError, AttributeError):
-            pass
 
     if request.method == 'POST':
         form = ReservaForm(request.POST)

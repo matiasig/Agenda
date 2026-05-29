@@ -28,11 +28,9 @@ class Reserva(models.Model):
         errors = {}
 
         if self.hora_inicio and self.hora_fin and self.fecha:
-            # Validar que la hora esté en intervalos de 30 minutos
+            # Validar que hora de inicio sea en punto o y media
             if self.hora_inicio.minute not in (0, 30):
                 errors['hora_inicio'] = 'La hora de inicio debe ser en punto o y media (ej: 8:00, 8:30).'
-            if self.hora_fin.minute not in (0, 30):
-                errors['hora_fin'] = 'La hora de fin debe ser en punto o y media (ej: 9:00, 9:30).'
 
             if errors:
                 raise ValidationError(errors)
@@ -44,8 +42,11 @@ class Reserva(models.Model):
             if duracion.total_seconds() <= 0:
                 raise ValidationError({'hora_fin': 'La hora de fin debe ser posterior a la hora de inicio.'})
 
+            if duracion.total_seconds() < 2700:  # 45 min = 2700 seg
+                raise ValidationError({'hora_fin': 'La duración mínima es 1 bloque (45 minutos).'})
+
             if duracion.total_seconds() > 5400:  # 1:30 = 90 min = 5400 seg
-                raise ValidationError({'hora_fin': 'La duración máxima permitida es 1 hora 30 minutos.'})
+                raise ValidationError({'hora_fin': 'La duración máxima es 2 bloques (1 hora 30 minutos).'})
 
             # Verificar conflictos con otras reservas en la misma sala
             conflictos = Reserva.objects.filter(fecha=self.fecha, sala=self.sala).exclude(pk=self.pk)

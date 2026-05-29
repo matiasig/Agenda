@@ -89,31 +89,40 @@
             {% endif %}
           </div>
 
-          <div class="row g-3 mb-3">
-            <div class="col-6">
-              <label class="form-label fw-semibold">
-                <i class="bi bi-clock me-1 text-primary"></i>{{ form.hora_inicio.label }}
-              </label>
-              {{ form.hora_inicio }}
-              {% if form.hora_inicio.errors %}
-              <div class="text-danger small mt-1">{{ form.hora_inicio.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-6">
-              <label class="form-label fw-semibold">
-                <i class="bi bi-clock-history me-1 text-primary"></i>{{ form.hora_fin.label }}
-              </label>
-              {{ form.hora_fin }}
-              {% if form.hora_fin.errors %}
-              <div class="text-danger small mt-1">{{ form.hora_fin.errors.0 }}</div>
-              {% endif %}
-            </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              <i class="bi bi-clock me-1 text-primary"></i>{{ form.hora_inicio.label }}
+            </label>
+            {{ form.hora_inicio }}
+            {% if form.hora_inicio.errors %}
+            <div class="text-danger small mt-1">{{ form.hora_inicio.errors.0 }}</div>
+            {% endif %}
           </div>
 
-          <div id="duracion-info" class="alert alert-info py-2 small d-none">
-            <i class="bi bi-info-circle me-1"></i>
-            Duración: <strong id="duracion-label">—</strong>
-            <span class="text-muted">(máx. 1h 30min)</span>
+          {{ form.hora_fin }}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold d-block">
+              <i class="bi bi-hourglass-split me-1 text-primary"></i>Duración
+            </label>
+            <div class="d-flex gap-2 mt-1">
+              {% for radio in form.bloques %}
+              <div>
+                {{ radio.tag }}
+                <label class="btn btn-outline-primary" for="{{ radio.id_for_label }}">
+                  {{ radio.choice_label }}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+            {% if form.bloques.errors %}
+            <div class="text-danger small mt-1">{{ form.bloques.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div id="hora-fin-info" class="alert alert-info py-2 small d-none">
+            <i class="bi bi-arrow-right me-1"></i>
+            Termina a las: <strong id="hora-fin-label">—</strong>
           </div>
 
           <div class="mb-3">
@@ -147,18 +156,15 @@
 {% block extra_js %}
 <script>
   const horaInicio = document.getElementById('id_hora_inicio');
-  const horaFin   = document.getElementById('id_hora_fin');
-  const infoBox   = document.getElementById('duracion-info');
-  const durLabel  = document.getElementById('duracion-label');
+  const horaFinHidden = document.getElementById('id_hora_fin');
+  const infoBox = document.getElementById('hora-fin-info');
+  const horaFinLabel = document.getElementById('hora-fin-label');
+  const bloquesRadios = document.querySelectorAll('input[name="bloques"]');
 
   function toMins(t) {
     if (!t) return null;
     const [h, m] = t.split(':').map(Number);
     return h * 60 + m;
-  }
-
-  function roundTo30(mins) {
-    return Math.round(mins / 30) * 30;
   }
 
   function minsToStr(mins) {
@@ -167,55 +173,27 @@
     return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
   }
 
-  horaInicio.addEventListener('change', () => {
-    const startMins = toMins(horaInicio.value);
-    if (startMins === null) return;
-
-    // Snap to 30-min boundary
-    const snapped = roundTo30(startMins);
-    horaInicio.value = minsToStr(snapped);
-
-    // Auto-suggest hora_fin = inicio + 60 min (capped at +90)
-    if (!horaFin.value) {
-      const finMins = snapped + 60;
-      if (finMins <= 21 * 60) horaFin.value = minsToStr(finMins);
-    }
-    updateDuracion();
-  });
-
-  horaFin.addEventListener('change', () => {
-    const finMins = toMins(horaFin.value);
-    if (finMins === null) return;
-    const snapped = roundTo30(finMins);
-    horaFin.value = minsToStr(snapped);
-    updateDuracion();
-  });
-
-  function updateDuracion() {
-    const start = toMins(horaInicio.value);
-    const end   = toMins(horaFin.value);
-    if (start === null || end === null) { infoBox.classList.add('d-none'); return; }
-
-    const diff = end - start;
-    if (diff <= 0) {
-      infoBox.classList.remove('d-none');
-      infoBox.className = 'alert alert-danger py-2 small';
-      durLabel.textContent = 'La hora de fin debe ser posterior al inicio';
-      return;
-    }
-    const h = Math.floor(diff / 60), m = diff % 60;
-    const label = h && m ? `${h}h ${m}min` : h ? `${h}h` : `${m}min`;
-    durLabel.textContent = label;
-    infoBox.classList.remove('d-none');
-
-    if (diff > 90) {
-      infoBox.className = 'alert alert-warning py-2 small';
-    } else {
-      infoBox.className = 'alert alert-info py-2 small';
-    }
+  function getBloques() {
+    const checked = document.querySelector('input[name="bloques"]:checked');
+    return checked ? parseInt(checked.value) : 1;
   }
 
-  // Run on load in case of pre-filled values
-  updateDuracion();
+  function updateHoraFin() {
+    const startMins = toMins(horaInicio.value);
+    if (startMins === null) { infoBox.classList.add('d-none'); return; }
+
+    const bloques = getBloques();
+    const finMins = startMins + bloques * 45;
+    const finStr = minsToStr(finMins);
+
+    horaFinHidden.value = finStr;
+    horaFinLabel.textContent = finStr;
+    infoBox.classList.remove('d-none');
+  }
+
+  horaInicio.addEventListener('change', updateHoraFin);
+  bloquesRadios.forEach(r => r.addEventListener('change', updateHoraFin));
+
+  updateHoraFin();
 </script>
 {% endblock %}

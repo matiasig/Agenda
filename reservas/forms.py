@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from datetime import datetime, date, timedelta
 from .models import Reserva
 
 CURSOS_VALIDOS = [
@@ -8,8 +9,21 @@ CURSOS_VALIDOS = [
     '1°MA','1°MB','2°MA','2°MB','3°MA','3°MB','4°MA','4°MB',
 ]
 
+BLOQUES_CHOICES = [
+    (1, '1 bloque — 45 min'),
+    (2, '2 bloques — 1h 30min'),
+]
+
 
 class ReservaForm(forms.ModelForm):
+    bloques = forms.TypedChoiceField(
+        choices=BLOQUES_CHOICES,
+        coerce=int,
+        label='Duración',
+        initial=1,
+        widget=forms.RadioSelect(attrs={'class': 'btn-check'}),
+    )
+
     class Meta:
         model = Reserva
         fields = ['sala', 'profesor', 'curso', 'asignatura', 'fecha', 'hora_inicio', 'hora_fin', 'observaciones']
@@ -42,11 +56,7 @@ class ReservaForm(forms.ModelForm):
                 'step': '1800',
                 'class': 'form-control',
             }),
-            'hora_fin': forms.TimeInput(attrs={
-                'type': 'time',
-                'step': '1800',
-                'class': 'form-control',
-            }),
+            'hora_fin': forms.HiddenInput(),
             'observaciones': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 2,
@@ -60,12 +70,33 @@ class ReservaForm(forms.ModelForm):
             'asignatura': 'Asignatura',
             'fecha': 'Fecha',
             'hora_inicio': 'Hora de inicio',
-            'hora_fin': 'Hora de fin',
             'observaciones': 'Observaciones',
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['hora_fin'].required = False
+        # Al editar, inferir bloques desde la duración guardada
+        if self.instance.pk and self.instance.hora_inicio and self.instance.hora_fin:
+            inicio = datetime.combine(self.instance.fecha, self.instance.hora_inicio)
+            fin = datetime.combine(self.instance.fecha, self.instance.hora_fin)
+            mins = int((fin - inicio).total_seconds() / 60)
+            self.initial['bloques'] = 2 if mins > 45 else 1
 
     def clean_curso(self):
         curso = self.cleaned_data.get('curso', '').strip()
         if curso not in CURSOS_VALIDOS:
-            raise ValidationError(f'Curso inválido. Elige uno de la lista.')
+            raise ValidationError('Curso inválido. Elige uno de la lista.')
         return curso
+
+    def clean(self):
+        cleaned_data = super().clean()
+        hora_inicio = cleaned_data.get('hora_inicio')
+        bloques = cleaned_data.get('bloques')
+
+        if hora_inicio is not None and bloques is not None:
+            inicio_dt = datetime.combine(date.today(), hora_inicio)
+            fin_dt = inicio_dt + timedelta(minutes=45 * int(bloques))
+            cleaned_data['hora_fin'] = fin_dt.time()
+
+        return cleaned_data
