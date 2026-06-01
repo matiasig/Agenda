@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from datetime import datetime
 
@@ -6,10 +7,11 @@ from datetime import datetime
 class Reserva(models.Model):
     SALA_CHOICES = [
         ('computacion', 'Lab. Computación'),
-        ('movil', 'Lab. Móvil (Tablets)'),
+        ('ciencias', 'Lab. Ciencias'),
     ]
 
     sala = models.CharField(max_length=20, choices=SALA_CHOICES, default='computacion', verbose_name='Sala')
+    creado_por = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, verbose_name='Creado por')
     profesor = models.CharField(max_length=200, verbose_name='Profesor')
     curso = models.CharField(max_length=100, verbose_name='Curso')
     asignatura = models.CharField(max_length=200, verbose_name='Asignatura')

@@ -6,9 +6,19 @@
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
   <div>
     <h5 class="mb-0 fw-bold">
-      <i class="bi bi-sliders text-primary me-2"></i>Panel de administración
+      {% if solo_profesor %}
+        <i class="bi bi-card-list text-primary me-2"></i>Mis reservas
+      {% else %}
+        <i class="bi bi-sliders text-primary me-2"></i>Panel de administración
+      {% endif %}
     </h5>
-    <small class="text-muted">Gestión de reservas del aula</small>
+    <small class="text-muted">
+      {% if not solo_profesor %}
+        {% for key, nombre in salas.items %}
+          <span class="badge bg-primary bg-opacity-10 text-primary me-1">{{ nombre }}</span>
+        {% endfor %}
+      {% endif %}
+    </small>
   </div>
   <a href="{% url 'nueva_reserva' %}" class="btn btn-sm btn-primary">
     <i class="bi bi-plus-lg me-1"></i>Nueva reserva
@@ -34,6 +44,7 @@
             <th>Fecha</th>
             <th>Horario</th>
             <th>Duración</th>
+            <th>Sala</th>
             <th>Profesor</th>
             <th>Curso</th>
             <th>Asignatura</th>
@@ -53,6 +64,7 @@
               </span>
             </td>
             <td><small class="text-muted">{{ r.duracion_label }}</small></td>
+            <td><small class="text-muted">{{ r.get_sala_display }}</small></td>
             <td>{{ r.profesor }}</td>
             <td><span class="badge bg-secondary bg-opacity-10 text-secondary">{{ r.curso }}</span></td>
             <td>{{ r.asignatura }}</td>
@@ -93,6 +105,7 @@
           <tr>
             <th>Fecha</th>
             <th>Horario</th>
+            <th>Sala</th>
             <th>Profesor</th>
             <th>Curso</th>
             <th>Asignatura</th>
@@ -109,6 +122,7 @@
                 {{ r.hora_inicio|time:"H:i" }} – {{ r.hora_fin|time:"H:i" }}
               </span>
             </td>
+            <td><small class="text-muted">{{ r.get_sala_display }}</small></td>
             <td>{{ r.profesor }}</td>
             <td>{{ r.curso }}</td>
             <td>{{ r.asignatura }}</td>

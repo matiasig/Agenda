@@ -108,8 +108,34 @@ def build_calendar_grid(dias, reservas, slots):
 
 SALAS = {
     'computacion': 'Lab. Computación',
-    'movil': 'Lab. Móvil (Tablets)',
+    'ciencias': 'Lab. Ciencias',
 }
+
+GRUPOS_SALAS = {
+    'Admin Ciencias': ['ciencias'],
+    'Admin Computación': ['computacion'],
+}
+
+GRUPO_PROFESOR = 'Profesor'
+
+
+def puede_administrar(user):
+    """Lab admin or staff/superuser."""
+    return user.is_superuser or user.is_staff or user.groups.filter(name__in=GRUPOS_SALAS).exists()
+
+
+def es_profesor(user):
+    return user.groups.filter(name=GRUPO_PROFESOR).exists()
+
+
+def get_salas_permitidas(user):
+    """Returns list of sala keys the user can manage, or None for all."""
+    if user.is_superuser or user.is_staff:
+        return None  # todas
+    for group_name, salas in GRUPOS_SALAS.items():
+        if user.groups.filter(name=group_name).exists():
+            return salas
+    return []
 
 
 def calendario(request):
@@ -143,9 +169,12 @@ def calendario(request):
 
 @login_required
 def nueva_reserva(request):
+    if not (puede_administrar(request.user) or es_profesor(request.user)):
+        messages.error(request, 'No tienes permisos para crear reservas.')
+        return redirect('calendario')
+
     fecha_inicial = request.GET.get('fecha', str(date.today()))
     hora_inicial = request.GET.get('hora', '')
-
     sala_inicial = request.GET.get('sala', 'computacion')
     initial = {'fecha': fecha_inicial, 'sala': sala_inicial}
     if hora_inicial:
@@ -155,7 +184,9 @@ def nueva_reserva(request):
         form = ReservaForm(request.POST)
         if form.is_valid():
             try:
-                form.save()
+                reserva = form.save(commit=False)
+                reserva.creado_por = request.user
+                reserva.save()
                 messages.success(request, '¡Reserva creada correctamente!')
                 return redirect('calendario')
             except Exception as e:
@@ -168,7 +199,9 @@ def nueva_reserva(request):
 
 @login_required
 def admin_reservas(request):
-    if not (request.user.is_staff or request.user.is_superuser):
+    solo_profesor = es_profesor(request.user) and not puede_administrar(request.user)
+
+    if not (puede_administrar(request.user) or solo_profesor):
         messages.error(request, 'No tienes permisos para acceder a esta sección.')
         return redirect('calendario')
 
@@ -176,30 +209,52 @@ def admin_reservas(request):
     fecha_ref = date.today() + timedelta(weeks=semana_offset)
     dias = get_week_dates(fecha_ref)
 
-    reservas_semana = Reserva.objects.filter(fecha__in=dias).order_by('fecha', 'hora_inicio')
-    proximas = Reserva.objects.filter(fecha__gte=date.today()).order_by('fecha', 'hora_inicio')
+    salas_permitidas = get_salas_permitidas(request.user)
+    qs_semana = Reserva.objects.filter(fecha__in=dias)
+    qs_proximas = Reserva.objects.filter(fecha__gte=date.today())
+
+    if solo_profesor:
+        qs_semana = qs_semana.filter(creado_por=request.user)
+        qs_proximas = qs_proximas.filter(creado_por=request.user)
+    elif salas_permitidas is not None:
+        qs_semana = qs_semana.filter(sala__in=salas_permitidas)
+        qs_proximas = qs_proximas.filter(sala__in=salas_permitidas)
 
     context = {
-        'reservas_semana': reservas_semana,
-        'proximas': proximas,
+        'reservas_semana': qs_semana.order_by('fecha', 'hora_inicio'),
+        'proximas': qs_proximas.order_by('fecha', 'hora_inicio'),
         'semana_offset': semana_offset,
         'semana_anterior': semana_offset - 1,
         'semana_siguiente': semana_offset + 1,
         'semana_titulo': get_semana_titulo(dias),
         'dias': dias,
+        'salas': {k: SALAS[k] for k in (salas_permitidas if salas_permitidas is not None else SALAS)},
+        'solo_profesor': solo_profesor,
     }
     return render(request, 'reservas/admin_reservas.html', context)
 
 
 @login_required
 def editar_reserva(request, pk):
-    if not (request.user.is_staff or request.user.is_superuser):
+    solo_profesor = es_profesor(request.user) and not puede_administrar(request.user)
+
+    if not (puede_administrar(request.user) or solo_profesor):
         messages.error(request, 'No tienes permisos.')
         return redirect('calendario')
 
+    salas_permitidas = get_salas_permitidas(request.user)
     reserva = get_object_or_404(Reserva, pk=pk)
+
+    if solo_profesor:
+        if reserva.creado_por != request.user:
+            messages.error(request, 'Solo puedes editar tus propias reservas.')
+            return redirect('admin_reservas')
+    elif salas_permitidas is not None and reserva.sala not in salas_permitidas:
+        messages.error(request, 'No tienes permisos para editar esta reserva.')
+        return redirect('admin_reservas')
+
     if request.method == 'POST':
-        form = ReservaForm(request.POST, instance=reserva)
+        form = ReservaForm(request.POST, instance=reserva, salas_permitidas=salas_permitidas)
         if form.is_valid():
             try:
                 form.save()
@@ -208,7 +263,7 @@ def editar_reserva(request, pk):
             except Exception as e:
                 messages.error(request, f'Error: {e}')
     else:
-        form = ReservaForm(instance=reserva)
+        form = ReservaForm(instance=reserva, salas_permitidas=salas_permitidas)
 
     return render(request, 'reservas/nueva_reserva.html', {
         'form': form,
@@ -219,11 +274,23 @@ def editar_reserva(request, pk):
 
 @login_required
 def eliminar_reserva(request, pk):
-    if not (request.user.is_staff or request.user.is_superuser):
+    solo_profesor = es_profesor(request.user) and not puede_administrar(request.user)
+
+    if not (puede_administrar(request.user) or solo_profesor):
         messages.error(request, 'No tienes permisos.')
         return redirect('calendario')
 
+    salas_permitidas = get_salas_permitidas(request.user)
     reserva = get_object_or_404(Reserva, pk=pk)
+
+    if solo_profesor:
+        if reserva.creado_por != request.user:
+            messages.error(request, 'Solo puedes eliminar tus propias reservas.')
+            return redirect('admin_reservas')
+    elif salas_permitidas is not None and reserva.sala not in salas_permitidas:
+        messages.error(request, 'No tienes permisos para eliminar esta reserva.')
+        return redirect('admin_reservas')
+
     if request.method == 'POST':
         reserva.delete()
         messages.success(request, 'Reserva eliminada.')

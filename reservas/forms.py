@@ -74,9 +74,13 @@ class ReservaForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        salas_permitidas = kwargs.pop('salas_permitidas', None)
         super().__init__(*args, **kwargs)
         self.fields['hora_fin'].required = False
-        # Al editar, inferir bloques desde la duración guardada
+        if salas_permitidas is not None:
+            self.fields['sala'].choices = [
+                (k, v) for k, v in Reserva.SALA_CHOICES if k in salas_permitidas
+            ]
         if self.instance.pk and self.instance.hora_inicio and self.instance.hora_fin:
             inicio = datetime.combine(self.instance.fecha, self.instance.hora_inicio)
             fin = datetime.combine(self.instance.fecha, self.instance.hora_fin)
